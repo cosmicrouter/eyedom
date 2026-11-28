@@ -1,4 +1,6 @@
 import http from "node:http";
+import net from "node:net";
+import tls from "node:tls";
 import { BRIDGE_HOST, MAX_BODY_BYTES } from "./config.js";
 import { buildInspectorScript } from "./inspector.js";
 
@@ -244,6 +246,76 @@ export function startProxyServer({
           "Content-Length": Buffer.byteLength(errHtml)
         });
         res.end(errHtml);
+      }
+    });
+
+    server.on("upgrade", (req, clientSocket, head) => {
+      try {
+        const target = new URL(activeTargetOrigin);
+        const isTls = target.protocol === "https:";
+        const upstreamPort = target.port ? Number(target.port) : isTls ? 443 : 80;
+        const upstreamHost = target.hostname;
+
+        const upstreamSocket = isTls
+          ? tls.connect({
+              host: upstreamHost,
+              port: upstreamPort,
+              servername: upstreamHost
+            })
+          : net.connect({
+              host: upstreamHost,
+              port: upstreamPort
+            });
+
+        const cleanup = () => {
+          if (!clientSocket.destroyed) clientSocket.destroy();
+          if (!upstreamSocket.destroyed) upstreamSocket.destroy();
+        };
+
+        clientSocket.on("error", cleanup);
+        upstreamSocket.on("error", cleanup);
+        clientSocket.on("close", cleanup);
+        upstreamSocket.on("close", cleanup);
+
+        const onConnect = () => {
+          const reqLine = `${req.method || "GET"} ${req.url || "/"} HTTP/${req.httpVersion || "1.1"}\r\n`;
+          const headerLines = [];
+          const rawHeaders = req.rawHeaders || [];
+          let hasOrigin = false;
+
+          for (let i = 0; i < rawHeaders.length; i += 2) {
+            const name = rawHeaders[i];
+            const val = rawHeaders[i + 1];
+            const lower = name.toLowerCase();
+            if (lower === "host") {
+              headerLines.push(`Host: ${target.host}`);
+            } else if (lower === "origin") {
+              hasOrigin = true;
+              headerLines.push(`Origin: ${target.origin}`);
+            } else {
+              headerLines.push(`${name}: ${val}`);
+            }
+          }
+          if (!hasOrigin) {
+            headerLines.push(`Origin: ${target.origin}`);
+          }
+
+          upstreamSocket.write(`${reqLine}${headerLines.join("\r\n")}\r\n\r\n`);
+          if (head && head.length > 0) {
+            upstreamSocket.write(head);
+          }
+
+          upstreamSocket.pipe(clientSocket);
+          clientSocket.pipe(upstreamSocket);
+        };
+
+        if (isTls) {
+          upstreamSocket.once("secureConnect", onConnect);
+        } else {
+          upstreamSocket.once("connect", onConnect);
+        }
+      } catch {
+        if (!clientSocket.destroyed) clientSocket.destroy();
       }
     });
 

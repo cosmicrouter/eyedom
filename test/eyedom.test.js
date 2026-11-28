@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
+import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -303,6 +304,8 @@ test("POST /api/proxy launches same-origin reverse proxy, strips CSP, injects Ey
     assert.equal(store.getAll().length, 1);
     assert.equal(store.getLatest().element.id, "card-7");
   } finally {
+    if (typeof mainServer.server.closeAllConnections === "function") mainServer.server.closeAllConnections();
+    if (typeof upstream.closeAllConnections === "function") upstream.closeAllConnections();
     await new Promise((resolve) => mainServer.server.close(resolve));
     await new Promise((resolve) => upstream.close(resolve));
     fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -352,5 +355,94 @@ test("setupAgents auto-detects installed agent configs and writes JSON, TOML, VS
     assert.ok(Array.isArray(zedCfg.context_servers.eyedom.command.args));
   } finally {
     fs.rmSync(fakeHome, { recursive: true, force: true });
+  }
+});
+
+test("EyeDOM reverse proxy tunnels WebSocket upgrades for Vite/Next.js HMR", async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "eyedom-ws-"));
+  const store = new CaptureStore({ dataDir: tmpDir });
+
+  // Mock HMR upstream supporting HTTP Upgrade -> WebSocket echo
+  const upstream = http.createServer((_req, res) => {
+    res.writeHead(200, { "Content-Type": "text/plain" });
+    res.end("ok");
+  });
+
+  const upgradedSockets = new Set();
+  upstream.on("upgrade", (req, socket) => {
+    upgradedSockets.add(socket);
+    socket.on("close", () => upgradedSockets.delete(socket));
+    const key = req.headers["sec-websocket-key"] || "";
+    socket.write(
+      "HTTP/1.1 101 Switching Protocols\r\n" +
+        "Upgrade: websocket\r\n" +
+        "Connection: Upgrade\r\n" +
+        `X-Echo-Key: ${key}\r\n` +
+        `X-Echo-Url: ${req.url}\r\n\r\n`
+    );
+    socket.on("data", (chunk) => socket.write(chunk));
+  });
+
+  await new Promise((resolve) => upstream.listen(0, "127.0.0.1", resolve));
+  const upstreamPort = upstream.address().port;
+
+  const mainServer = await startHttpReceiver({ store, host: "127.0.0.1", port: 0 });
+  const mainUrl = `http://127.0.0.1:${mainServer.port}`;
+
+  try {
+    const proxyRes = await fetch(`${mainUrl}/api/proxy`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: `http://127.0.0.1:${upstreamPort}/` })
+    });
+    const { proxyOrigin } = await proxyRes.json();
+    const proxyUrl = new URL(proxyOrigin);
+
+    const responseText = await new Promise((resolve, reject) => {
+      const sock = net.connect(Number(proxyUrl.port), proxyUrl.hostname, () => {
+        sock.write(
+          "GET /_next/webpack-hmr HTTP/1.1\r\n" +
+            `Host: ${proxyUrl.host}\r\n` +
+            "Upgrade: websocket\r\n" +
+            "Connection: Upgrade\r\n" +
+            "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n" +
+            "Sec-WebSocket-Version: 13\r\n\r\n"
+        );
+      });
+
+      let received = "";
+      const timer = setTimeout(() => {
+        sock.destroy();
+        reject(new Error("WebSocket upgrade timeout"));
+      }, 4000);
+
+      sock.on("data", (chunk) => {
+        received += chunk.toString("utf8");
+        if (received.includes("\r\n\r\n") && !received.includes("HMR_PING")) {
+          sock.write("HMR_PING");
+        }
+        if (received.includes("HMR_PING")) {
+          clearTimeout(timer);
+          sock.destroy();
+          resolve(received);
+        }
+      });
+      sock.on("error", (err) => {
+        clearTimeout(timer);
+        reject(err);
+      });
+    });
+
+    assert.match(responseText, /101 Switching Protocols/);
+    assert.match(responseText, /X-Echo-Key: dGhlIHNhbXBsZSBub25jZQ==/);
+    assert.match(responseText, /X-Echo-Url: \/_next\/webpack-hmr/);
+    assert.match(responseText, /HMR_PING/);
+  } finally {
+    for (const s of upgradedSockets) s.destroy();
+    if (typeof mainServer.server.closeAllConnections === "function") mainServer.server.closeAllConnections();
+    if (typeof upstream.closeAllConnections === "function") upstream.closeAllConnections();
+    await new Promise((resolve) => mainServer.server.close(resolve));
+    await new Promise((resolve) => upstream.close(resolve));
+    fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });

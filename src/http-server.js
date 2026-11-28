@@ -215,6 +215,9 @@ export function createHttpServer({
   server.on("close", () => {
     for (const proxyInfo of activeProxies.values()) {
       try {
+        if (typeof proxyInfo.server.closeAllConnections === "function") {
+          proxyInfo.server.closeAllConnections();
+        }
         proxyInfo.server.close();
       } catch {
         // Ignore close errors

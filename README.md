@@ -69,7 +69,7 @@ npx github:cosmicrouter/eyedom open http://localhost:3000
 
 ## Features
 
-- **Same-Origin Local Reverse Proxy (`eyedom open <url>`):** Strips strict `Content-Security-Policy` headers, follows `http -> https` and `www` redirects cleanly, and serves `/__eyedom/eyedom.js` + `/__eyedom/capture` on the exact same origin — eliminating Mixed Content, CORS, and CSP failures on real sites.
+- **Same-Origin Local Reverse Proxy + HMR WebSocket Tunnel (`eyedom open <url>`):** Strips strict `Content-Security-Policy` headers, follows `http -> https` and `www` redirects, tunnels WebSocket `Upgrade` connections so **Vite / Next.js Hot Module Replacement (HMR)** stays live, and serves `/__eyedom/eyedom.js` + `/__eyedom/capture` on the exact same origin.
 - **Shadow DOM Isolated Inspector:** The hover highlight frame, dimension/selector badge, and floating controls live inside an isolated Shadow DOM (`z-index: 2147483647`), completely immune to broken host-page CSS.
 - **Token-Optimized Layout Extraction:** Filters computed styles down to layout-critical CSS (`display`, `position`, box model, `flex*`, `grid*`, `gap`, `overflow*`, `transform`, `z-index`, `opacity`) and caps `outerHTML` at 1,500 characters so your agent gets signal instead of noise.
 - **Overflow & Geometry Diagnostics:** Computes exact `getBoundingClientRect()` coordinates alongside `scrollWidth/clientWidth` and viewport bounds to flag `HORIZONTAL OVERFLOW (X)`, `VERTICAL OVERFLOW (Y)`, and `EXCEEDS VIEWPORT` automatically.
