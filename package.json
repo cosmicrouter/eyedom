@@ -1,0 +1,56 @@
+{
+  "name": "eyedom",
+  "version": "1.0.0",
+  "description": "Zero-install browser DOM/CSS bug inspector and universal MCP + CLI bridge for AI coding agents.",
+  "type": "module",
+  "license": "MIT",
+  "author": "cosmicrouter",
+  "homepage": "https://github.com/cosmicrouter/eyedom#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cosmicrouter/eyedom.git"
+  },
+  "bugs": {
+    "url": "https://github.com/cosmicrouter/eyedom/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "dom",
+    "css",
+    "inspector",
+    "devtools",
+    "claude-code",
+    "cursor",
+    "windsurf",
+    "antigravity",
+    "codex",
+    "opencode",
+    "aider",
+    "ai-coding",
+    "frontend-debugging"
+  ],
+  "bin": {
+    "eyedom": "bin/eyedom.js"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "start": "node ./bin/eyedom.js start",
+    "setup": "node ./bin/eyedom.js setup",
+    "mcp": "node ./bin/eyedom.js mcp",
+    "latest": "node ./bin/eyedom.js latest",
+    "test": "node --test ./test/eyedom.test.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "zod": "^3.24.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
