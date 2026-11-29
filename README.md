@@ -20,11 +20,9 @@
   <a href="#faq">FAQ</a>
 </p>
 
-**EyeDOM** is a zero-install browser DOM/CSS bug inspector and universal **MCP (Model Context Protocol) + CLI** bridge for AI coding agents.
+**EyeDOM** is a local browser DOM/CSS bug inspector and universal **MCP (Model Context Protocol) + CLI** bridge for AI coding agents.
 
-Stop screenshotting DevTools, copying massive HTML trees, and describing overflow bugs in prose. Open any local dev server or live HTTPS website with `eyedom open <url>`, click the broken element, and stream a clean, token-efficient Markdown report directly into **Claude Code, Antigravity, Cursor, Windsurf, VS Code, Gemini CLI, Codex CLI, OpenCode, Zed, Aider**, or any shell workflow.
-
-No browser extensions. No CSP-blocked bookmarklets. Works identically in **Chrome, Firefox, Safari, Edge, Brave, and Opera**.
+Open any local dev server or live website with `eyedom open <url>`, click the broken element, and stream a clean, token-efficient Markdown report directly into **Claude Code, Antigravity, Cursor, Windsurf, VS Code, Gemini CLI, Codex CLI, OpenCode, Zed, Aider**, or any shell workflow. Works across **Chrome, Firefox, Safari, Edge, Brave, and Opera**.
 
 ---
 
