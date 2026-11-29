@@ -40,6 +40,7 @@
     "LICENSE"
   ],
   "scripts": {
+    "build": "node -e \"console.log('EyeDOM ready (zero-build ESM)')\"",
     "start": "node ./bin/eyedom.js start",
     "setup": "node ./bin/eyedom.js setup",
     "mcp": "node ./bin/eyedom.js mcp",

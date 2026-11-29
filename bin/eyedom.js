@@ -278,8 +278,14 @@ async function main() {
       break;
     case "-h":
     case "--help":
-    case undefined:
       printHelp();
+      break;
+    case undefined:
+      if (!process.stdin.isTTY) {
+        await cmdMcp();
+      } else {
+        printHelp();
+      }
       break;
     default:
       process.stderr.write(`Unknown command: ${command}\n\n`);
