@@ -76,6 +76,35 @@ function formatConsoleErrors(errors) {
     .join("\n");
 }
 
+function formatNetworkErrors(networkErrors) {
+  if (!Array.isArray(networkErrors) || networkErrors.length === 0) {
+    return "_No recent failed network requests (4xx/5xx)._";
+  }
+  return networkErrors
+    .slice(-5)
+    .map((req, i) => {
+      const status = req.status ? `HTTP ${req.status}` : "NETWORK_ERR";
+      const dur = typeof req.durationMs === "number" ? ` (${req.durationMs}ms)` : "";
+      const detail = req.statusText ? ` — ${req.statusText}` : "";
+      return `${i + 1}. \`${req.method || "GET"} ${req.url || ""}\` -> **${status}**${dur}${detail}`;
+    })
+    .join("\n");
+}
+
+function formatInteractivity(interactivity) {
+  if (!interactivity || typeof interactivity !== "object") return "Clear";
+  const issues = [];
+  if (interactivity.pointerEvents === "none") issues.push("pointer-events: none");
+  if (interactivity.isHidden) issues.push("hidden (opacity:0 / visibility:hidden / zero-size)");
+  if (interactivity.occludedBy) {
+    const z = interactivity.occludedBy.zIndex && interactivity.occludedBy.zIndex !== "auto"
+      ? ` (z-index: ${interactivity.occludedBy.zIndex})`
+      : "";
+    issues.push(`occluded by \`${interactivity.occludedBy.selector}\`${z}`);
+  }
+  return issues.length > 0 ? issues.join("; ") : "Clear (interactive & unobstructed)";
+}
+
 export function formatCaptureToMarkdown(capture) {
   if (!capture || typeof capture !== "object") {
     return "# EyeDOM Bug Report\n\n_No capture data available._\n";
@@ -100,7 +129,14 @@ export function formatCaptureToMarkdown(capture) {
 
   const sections = [
     "# EyeDOM Element Bug Report",
-    "",
+    ""
+  ];
+
+  if (capture.note && String(capture.note).trim()) {
+    sections.push(`> **User Note:** ${String(capture.note).trim()}`, "");
+  }
+
+  sections.push(
     `- **Capture ID:** \`${capture.id || "local"}\``,
     `- **Captured At:** ${capture.timestamp || new Date().toISOString()}`,
     `- **Page URL:** ${capture.url || "unknown"}`,
@@ -118,10 +154,11 @@ export function formatCaptureToMarkdown(capture) {
     el.outerHTML || "<!-- empty -->",
     "```",
     "",
-    "## 2. Geometry & Overflow",
+    "## 2. Geometry, Overflow & Interactivity",
     `- **Bounding Rect:** ${formatRect(geo.rect)}`,
     `- **Scroll vs Client:** scroll=${geo.scrollWidth ?? "?"}x${geo.scrollHeight ?? "?"}px, client=${geo.clientWidth ?? "?"}x${geo.clientHeight ?? "?"}px`,
     `- **Overflow Status:** ${overflowSummary}`,
+    `- **Interactivity / Occlusion:** ${formatInteractivity(capture.interactivity)}`,
     "",
     "## 3. Computed Layout Styles",
     formatStylesBlock(capture.computedStyles),
@@ -131,8 +168,11 @@ export function formatCaptureToMarkdown(capture) {
     "",
     "## 5. Recent Console & Runtime Errors (Last 5)",
     formatConsoleErrors(capture.consoleErrors),
+    "",
+    "## 6. Failed Network Requests (Last 5)",
+    formatNetworkErrors(capture.networkErrors),
     ""
-  ];
+  );
 
   return sections.join("\n");
 }

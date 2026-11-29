@@ -97,6 +97,87 @@ export function buildInspectorScript(options = {}) {
     } catch {}
   });
 
+  // --- 1b. Failed Network Requests Ring Buffer (Last 5 4xx/5xx/Network errors) ---
+  const networkBuffer = [];
+
+  function isEyeDomInternalUrl(urlStr) {
+    const s = String(urlStr || "");
+    return s.includes("/__eyedom/") || s.includes("127.0.0.1:4789") || s.includes("localhost:4789");
+  }
+
+  function pushNetworkError(entry) {
+    if (isEyeDomInternalUrl(entry.url)) return;
+    networkBuffer.push({
+      method: String(entry.method || "GET").toUpperCase(),
+      url: String(entry.url || "").slice(0, 300),
+      status: entry.status || 0,
+      statusText: String(entry.statusText || "").slice(0, 160),
+      durationMs: typeof entry.durationMs === "number" ? Math.round(entry.durationMs) : 0,
+      timestamp: new Date().toISOString()
+    });
+    if (networkBuffer.length > MAX_ERRORS) {
+      networkBuffer.splice(0, networkBuffer.length - MAX_ERRORS);
+    }
+  }
+
+  if (typeof window.fetch === "function") {
+    const origFetch = window.fetch.bind(window);
+    window.fetch = function (input, init) {
+      const url = typeof input === "string" ? input : (input && input.url) || "";
+      const method = (init && init.method) || (input && input.method) || "GET";
+      const started = performance.now();
+      return origFetch(input, init).then(
+        (res) => {
+          if (res && !res.ok && res.status >= 400) {
+            pushNetworkError({
+              method,
+              url,
+              status: res.status,
+              statusText: res.statusText || "",
+              durationMs: performance.now() - started
+            });
+          }
+          return res;
+        },
+        (err) => {
+          pushNetworkError({
+            method,
+            url,
+            status: 0,
+            statusText: (err && err.message) || "Network request failed",
+            durationMs: performance.now() - started
+          });
+          throw err;
+        }
+      );
+    };
+  }
+
+  if (typeof window.XMLHttpRequest === "function") {
+    const origOpen = XMLHttpRequest.prototype.open;
+    const origSend = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+      this.__eyedomMethod = method;
+      this.__eyedomUrl = url;
+      return origOpen.call(this, method, url, ...rest);
+    };
+    XMLHttpRequest.prototype.send = function (...args) {
+      const started = performance.now();
+      this.addEventListener("loadend", () => {
+        if (this.status === 0 || this.status >= 400) {
+          pushNetworkError({
+            method: this.__eyedomMethod || "GET",
+            url: this.__eyedomUrl || "",
+            status: this.status || 0,
+            statusText: this.statusText || (this.status === 0 ? "XHR network error" : ""),
+            durationMs: performance.now() - started
+          });
+        }
+      });
+      return origSend.apply(this, args);
+    };
+  }
+
   // --- 2. Framework Detection (React Fiber / Vue 2 & 3) ---
   function getReactComponentName(type) {
     if (!type || typeof type === "string") return null;
@@ -187,6 +268,8 @@ export function buildInspectorScript(options = {}) {
   let statusBarEl = null;
   let toastEl = null;
   let launcherBtn = null;
+  let noteModalEl = null;
+  let noteInputEl = null;
 
   function ensureShadowUI() {
     if (hostEl && document.contains(hostEl)) return;
@@ -320,6 +403,42 @@ export function buildInspectorScript(options = {}) {
         }
         .toast.success { border-left: 2px solid #10B981; }
         .toast.fallback { border-left: 2px solid #F59E0B; }
+        .note-modal {
+          position: fixed;
+          top: 56px;
+          left: 50%;
+          transform: translateX(-50%);
+          display: none;
+          align-items: center;
+          gap: 8px;
+          pointer-events: auto;
+          background: #0A0A0B;
+          border: 1px solid #3F3F46;
+          border-radius: 6px;
+          padding: 7px 10px;
+          width: 460px;
+          max-width: calc(100vw - 32px);
+          box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+        }
+        .note-modal input {
+          flex: 1;
+          background: transparent;
+          border: 0;
+          outline: none;
+          color: #FAFAFA;
+          font-family: Inter, -apple-system, sans-serif;
+          font-size: 12.5px;
+        }
+        .note-modal input::placeholder { color: #71717A; }
+        .note-modal kbd {
+          font-family: "JetBrains Mono", ui-monospace, monospace;
+          font-size: 10px;
+          background: #141416;
+          border: 1px solid #27272A;
+          color: #A1A1AA;
+          border-radius: 3px;
+          padding: 1px 5px;
+        }
       </style>
       <div class="highlight" id="highlight"></div>
       <div class="label" id="label"></div>
@@ -327,8 +446,13 @@ export function buildInspectorScript(options = {}) {
         <span class="logo">\${LOGO_SVG}</span>
         <span>EyeDOM</span>
         <span class="sep">|</span>
-        <span class="muted">Click any element to capture</span>
+        <span class="muted">Click to capture · Shift+Click to add note</span>
         <kbd>ESC</kbd>
+      </div>
+      <div class="note-modal" id="note-modal">
+        <span class="logo" style="width:15px;height:15px;display:inline-flex;">\${LOGO_SVG}</span>
+        <input id="note-input" type="text" placeholder="Add a note for your AI agent (e.g. wraps on mobile)..." />
+        <kbd>Enter</kbd>
       </div>
       <div class="toast" id="toast">
         <span class="logo">\${LOGO_SVG}</span>
@@ -347,6 +471,8 @@ export function buildInspectorScript(options = {}) {
     statusBarEl = shadowRoot.getElementById("status-bar");
     toastEl = shadowRoot.getElementById("toast");
     launcherBtn = shadowRoot.getElementById("launcher");
+    noteModalEl = shadowRoot.getElementById("note-modal");
+    noteInputEl = shadowRoot.getElementById("note-input");
 
     launcherBtn.addEventListener("click", (e) => {
       e.preventDefault();
@@ -538,7 +664,43 @@ export function buildInspectorScript(options = {}) {
     return window.location.href;
   }
 
-  function captureElementPayload(el) {
+  function inspectInteractivity(el, rect) {
+    const cs = window.getComputedStyle(el);
+    const pointerEvents = cs.pointerEvents || "auto";
+    const isHidden =
+      cs.visibility === "hidden" ||
+      cs.display === "none" ||
+      parseFloat(cs.opacity || "1") === 0 ||
+      (rect.width === 0 && rect.height === 0);
+
+    let occludedBy = null;
+    try {
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      if (
+        cx >= 0 && cy >= 0 &&
+        cx <= window.innerWidth && cy <= window.innerHeight &&
+        typeof document.elementsFromPoint === "function"
+      ) {
+        const stack = document.elementsFromPoint(cx, cy);
+        for (const topEl of stack) {
+          if (!topEl || topEl === hostEl || (hostEl && hostEl.contains(topEl))) continue;
+          if (topEl === el || el.contains(topEl)) break;
+          const topCs = window.getComputedStyle(topEl);
+          if (topCs.pointerEvents === "none") continue;
+          occludedBy = {
+            selector: buildUniqueSelector(topEl),
+            zIndex: topCs.zIndex || "auto"
+          };
+          break;
+        }
+      }
+    } catch {}
+
+    return { pointerEvents, isHidden, occludedBy };
+  }
+
+  function captureElementPayload(el, note = "") {
     const rawOuterHtml = el.outerHTML || "";
     const outerHTML =
       rawOuterHtml.length > MAX_OUTER_HTML
@@ -551,6 +713,7 @@ export function buildInspectorScript(options = {}) {
     return {
       timestamp: new Date().toISOString(),
       url: resolveReportedUrl(),
+      note: note ? String(note).trim().slice(0, 400) : "",
       viewport: {
         width: window.innerWidth,
         height: window.innerHeight,
@@ -578,9 +741,11 @@ export function buildInspectorScript(options = {}) {
         exceedsViewportX: r.right > window.innerWidth + 1 || r.left < -1,
         exceedsViewportY: r.bottom > window.innerHeight + 1 || r.top < -1
       },
+      interactivity: inspectInteractivity(el, r),
       parents: extractParentContext(el),
       framework: detectReact(el) || detectVue(el),
-      consoleErrors: errorBuffer.slice(-MAX_ERRORS)
+      consoleErrors: errorBuffer.slice(-MAX_ERRORS),
+      networkErrors: networkBuffer.slice(-MAX_ERRORS)
     };
   }
 
@@ -692,6 +857,36 @@ export function buildInspectorScript(options = {}) {
     event.stopImmediatePropagation();
   }
 
+  function promptQuickNote() {
+    ensureShadowUI();
+    return new Promise((resolve) => {
+      noteInputEl.value = "";
+      noteModalEl.style.display = "flex";
+      noteInputEl.focus();
+
+      const finish = (val) => {
+        noteModalEl.style.display = "none";
+        noteInputEl.removeEventListener("keydown", onKey);
+        noteInputEl.removeEventListener("blur", onBlur);
+        resolve(val);
+      };
+      const onKey = (ev) => {
+        ev.stopPropagation();
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          finish(noteInputEl.value.trim());
+        } else if (ev.key === "Escape") {
+          ev.preventDefault();
+          finish("");
+        }
+      };
+      const onBlur = () => finish(noteInputEl.value.trim());
+
+      noteInputEl.addEventListener("keydown", onKey);
+      noteInputEl.addEventListener("blur", onBlur);
+    });
+  }
+
   async function onClickCapture(event) {
     if (!inspectorActive) return;
     if (isOwnElement(event.target)) return;
@@ -700,8 +895,11 @@ export function buildInspectorScript(options = {}) {
     event.stopImmediatePropagation();
 
     const target = event.target;
+    const wantsNote = Boolean(event.shiftKey);
     setInspectorActive(false);
-    const payload = captureElementPayload(target);
+
+    const note = wantsNote ? await promptQuickNote() : "";
+    const payload = captureElementPayload(target, note);
 
     let sent = false;
     try {

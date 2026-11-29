@@ -8,6 +8,7 @@ import {
   LATEST_MD_PATH,
   SERVICE_VERSION
 } from "../src/config.js";
+import { installDaemon, uninstallDaemon } from "../src/daemon.js";
 import { formatCaptureSummaryList } from "../src/formatter.js";
 import { startHttpReceiver } from "../src/http-server.js";
 import { runMcpServer } from "../src/mcp-server.js";
@@ -44,6 +45,7 @@ Usage:
   eyedom setup [--all]            Auto-connect EyeDOM MCP to all installed AI CLIs & IDEs in one step
   eyedom open <url> [--no-open]   Open any local or live URL through the EyeDOM proxy with inspector auto-injected
   eyedom start                    Start the local dashboard & receiver at http://${BRIDGE_HOST}:${BRIDGE_PORT}
+  eyedom daemon <install|remove>  Install or remove 24/7 background service (Linux systemd / macOS launchd)
   eyedom mcp                      Start the MCP server (stdio); auto-falls back to file mode on EADDRINUSE
   eyedom latest [--json]          Print the latest captured DOM bug to stdout (pipe-friendly)
   eyedom list                     List the last 10 captured elements
@@ -248,12 +250,37 @@ function cmdSetup(args) {
   }
 }
 
+function cmdDaemon(args) {
+  const action = args[0];
+  try {
+    if (action === "install") {
+      const res = installDaemon();
+      process.stdout.write(`Installed EyeDOM background service (${res.platform}): ${res.servicePath}\n`);
+      process.stdout.write(`EyeDOM is now running in the background at http://${BRIDGE_HOST}:${BRIDGE_PORT}\n`);
+      return;
+    }
+    if (action === "remove" || action === "uninstall") {
+      const res = uninstallDaemon();
+      process.stdout.write(`Removed EyeDOM background service (${res.platform}): ${res.servicePath}\n`);
+      return;
+    }
+    process.stderr.write("Usage: eyedom daemon <install|remove>\n");
+    process.exit(1);
+  } catch (err) {
+    process.stderr.write(`Daemon error: ${err.message}\n`);
+    process.exit(1);
+  }
+}
+
 async function main() {
   const [, , command, ...rest] = process.argv;
 
   switch (command) {
     case "setup":
       cmdSetup(rest);
+      break;
+    case "daemon":
+      cmdDaemon(rest);
       break;
     case "open":
       await cmdOpen(rest);

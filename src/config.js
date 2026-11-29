@@ -13,4 +13,4 @@ export const LATEST_JSON_PATH = path.join(DATA_DIR, "latest.json");
 export const HISTORY_JSON_PATH = path.join(DATA_DIR, "history.json");
 
 export const SERVICE_NAME = "eyedom";
-export const SERVICE_VERSION = "1.0.0";
+export const SERVICE_VERSION = "1.1.0";

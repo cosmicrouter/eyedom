@@ -1,6 +1,6 @@
 {
   "name": "eyedom",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Zero-install browser DOM/CSS bug inspector and universal MCP + CLI bridge for AI coding agents.",
   "type": "module",
   "license": "MIT",

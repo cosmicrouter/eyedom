@@ -7,6 +7,8 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { installDaemon, uninstallDaemon } from "../src/daemon.js";
+import { formatCaptureToMarkdown } from "../src/formatter.js";
 import { startHttpReceiver } from "../src/http-server.js";
 import { setupAgents } from "../src/setup.js";
 import { CaptureStore } from "../src/store.js";
@@ -444,5 +446,43 @@ test("EyeDOM reverse proxy tunnels WebSocket upgrades for Vite/Next.js HMR", asy
     await new Promise((resolve) => mainServer.server.close(resolve));
     await new Promise((resolve) => upstream.close(resolve));
     fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("v1.1 formatter includes User Note, Occlusion diagnostics, and Failed Network Requests", () => {
+  const sample = {
+    ...makeSampleCapture(5),
+    note: "Button cannot be clicked on mobile",
+    interactivity: {
+      pointerEvents: "auto",
+      isHidden: false,
+      occludedBy: { selector: "div.modal-backdrop", zIndex: "50" }
+    },
+    networkErrors: [
+      { method: "POST", url: "https://api.example.com/checkout", status: 500, statusText: "Internal Server Error", durationMs: 245 }
+    ]
+  };
+  const md = formatCaptureToMarkdown(sample);
+  assert.match(md, /> \*\*User Note:\*\* Button cannot be clicked on mobile/);
+  assert.match(md, /occluded by `div\.modal-backdrop` \(z-index: 50\)/);
+  assert.match(md, /POST https:\/\/api\.example\.com\/checkout` -> \*\*HTTP 500\*\* \(245ms\)/);
+});
+
+test("daemon install/uninstall writes and removes systemd unit and launchd plist in dryRun", () => {
+  const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), "eyedom-daemon-"));
+  try {
+    const linuxRes = installDaemon({ platform: "linux", homeDir: fakeHome, dryRun: true });
+    assert.equal(fs.existsSync(linuxRes.servicePath), true);
+    const unit = fs.readFileSync(linuxRes.servicePath, "utf8");
+    assert.match(unit, /ExecStart=.*bin\/eyedom\.js start/);
+    uninstallDaemon({ platform: "linux", homeDir: fakeHome, dryRun: true });
+    assert.equal(fs.existsSync(linuxRes.servicePath), false);
+
+    const macRes = installDaemon({ platform: "darwin", homeDir: fakeHome, dryRun: true });
+    assert.equal(fs.existsSync(macRes.servicePath), true);
+    uninstallDaemon({ platform: "darwin", homeDir: fakeHome, dryRun: true });
+    assert.equal(fs.existsSync(macRes.servicePath), false);
+  } finally {
+    fs.rmSync(fakeHome, { recursive: true, force: true });
   }
 });
