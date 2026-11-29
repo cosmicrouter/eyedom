@@ -22,7 +22,7 @@
 
 **EyeDOM** is a local browser DOM/CSS bug inspector and universal **MCP (Model Context Protocol) + CLI** bridge for AI coding agents.
 
-Open any local dev server or live website with `eyedom open <url>`, click the broken element, and stream a clean, token-efficient Markdown report directly into **Claude Code, Antigravity, Cursor, Windsurf, VS Code, Gemini CLI, Codex CLI, OpenCode, Zed, Aider**, or any shell workflow. Works across **Chrome, Firefox, Safari, Edge, Brave, and Opera**.
+Open any local dev server or live website with `eyedom open <url>`, click the broken element, and stream a clean, token-efficient Markdown report directly into **Claude Code, Antigravity, Cursor, Windsurf, VS Code, Gemini CLI, Codex CLI, OpenCode, Zed, Aider**, or any shell workflow. Works across **Chrome, Firefox, Safari, Edge, and Brave**.
 
 ---
 
