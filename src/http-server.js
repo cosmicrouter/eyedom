@@ -1,4 +1,7 @@
+import fs from "node:fs";
 import http from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   BRIDGE_HOST,
   BRIDGE_PORT,
@@ -10,6 +13,9 @@ import { buildDashboardHtml } from "./dashboard.js";
 import { buildInspectorScript } from "./inspector.js";
 import { normalizeTargetUrl, startProxyServer } from "./proxy.js";
 import { setupAgents } from "./setup.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const STYLES_CSS_PATH = path.join(__dirname, "styles.css");
 
 function setCorsHeaders(res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -97,6 +103,12 @@ export function createHttpServer({
     if (method === "GET" && urlPath === "/") {
       const html = buildDashboardHtml({ host, port: activePort });
       sendText(res, 200, "text/html; charset=utf-8", html);
+      return;
+    }
+
+    if (method === "GET" && urlPath === "/eyedom.css") {
+      const css = fs.readFileSync(STYLES_CSS_PATH, "utf8");
+      sendText(res, 200, "text/css; charset=utf-8", css);
       return;
     }
 

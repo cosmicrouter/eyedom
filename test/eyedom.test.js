@@ -91,6 +91,12 @@ test("GET / serves EyeDOM dashboard and GET /eyedom.js serves syntactically vali
     assert.match(jsBody, /eyedom-shadow-host/);
     // Validate JS syntax of served client bundle
     assert.doesNotThrow(() => new Function(jsBody));
+
+    const cssRes = await fetch(`${baseUrl}/eyedom.css`);
+    assert.equal(cssRes.status, 200);
+    assert.match(cssRes.headers.get("content-type") || "", /text\/css/);
+    const cssBody = await cssRes.text();
+    assert.match(cssBody, /\.workspace/);
   } finally {
     await new Promise((resolve) => serverInfo.server.close(resolve));
     fs.rmSync(tmpDir, { recursive: true, force: true });

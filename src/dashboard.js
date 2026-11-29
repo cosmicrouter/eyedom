@@ -1,9 +1,15 @@
 import { SERVICE_VERSION } from "./config.js";
 import { EYEDOM_LOGO_SVG } from "./inspector.js";
 
+const ICON_GLOBE = `<svg class="cmdbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`;
+const ICON_SEARCH = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`;
+const ICON_PLUG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>`;
+const ICON_TRASH = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>`;
+const ICON_COPY = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`;
+
 /**
  * Generates the modern monochrome EyeDOM DevTools workspace served at GET /.
- * Linear / Raycast / Vercel aesthetic — zero gradients, zero clutter, keyboard-first.
+ * Styles are served separately at GET /eyedom.css.
  */
 export function buildDashboardHtml({ host = "127.0.0.1", port = 4789 } = {}) {
   const faviconDataUri = `data:image/svg+xml,${encodeURIComponent(EYEDOM_LOGO_SVG)}`;
@@ -15,443 +21,7 @@ export function buildDashboardHtml({ host = "127.0.0.1", port = 4789 } = {}) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>EyeDOM</title>
     <link rel="icon" type="image/svg+xml" href="${faviconDataUri}" />
-    <style>
-      :root {
-        color-scheme: dark;
-        --bg: #09090B;
-        --surface: #111113;
-        --surface-2: #161619;
-        --hover: #1A1A1E;
-        --border: #232326;
-        --border-strong: #34343A;
-        --text: #FAFAFA;
-        --muted: #A1A1AA;
-        --dim: #63636E;
-        --accent: #F59E0B;
-        --accent-soft: rgba(245, 158, 11, 0.1);
-        --ok: #10B981;
-        --err: #EF4444;
-        --err-soft: rgba(239, 68, 68, 0.1);
-        --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      }
-
-      * { box-sizing: border-box; margin: 0; padding: 0; }
-
-      html, body {
-        height: 100%;
-        background: var(--bg);
-        color: var(--text);
-        font-family: var(--sans);
-        font-size: 13px;
-        -webkit-font-smoothing: antialiased;
-        overflow: hidden;
-      }
-
-      .app {
-        height: 100vh;
-        display: grid;
-        grid-template-rows: 46px 50px 1fr 30px;
-      }
-
-      /* Topbar */
-      .topbar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 0 16px;
-        border-bottom: 1px solid var(--border);
-        background: var(--bg);
-      }
-
-      .brand {
-        display: flex;
-        align-items: center;
-        gap: 9px;
-        font-weight: 600;
-        font-size: 13.5px;
-        letter-spacing: -0.02em;
-      }
-
-      .brand-logo { width: 18px; height: 18px; display: inline-flex; }
-
-      .ver {
-        font-family: var(--mono);
-        font-size: 10.5px;
-        color: var(--dim);
-        border: 1px solid var(--border);
-        border-radius: 4px;
-        padding: 1px 5px;
-      }
-
-      .top-right { display: flex; align-items: center; gap: 8px; }
-
-      .status {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        font-family: var(--mono);
-        font-size: 11px;
-        color: var(--dim);
-        padding: 0 6px;
-      }
-
-      .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
-      .dot.off { background: var(--err); }
-
-      .btn {
-        height: 27px;
-        padding: 0 10px;
-        border-radius: 5px;
-        border: 1px solid var(--border);
-        background: var(--surface);
-        color: var(--muted);
-        font-family: var(--sans);
-        font-size: 12px;
-        font-weight: 500;
-        cursor: pointer;
-        transition: color 120ms, border-color 120ms, background 120ms;
-      }
-
-      .btn:hover { color: var(--text); border-color: var(--border-strong); background: var(--hover); }
-      .btn:disabled { opacity: 0.45; cursor: default; }
-
-      .btn-primary {
-        background: var(--text);
-        border-color: var(--text);
-        color: #09090B;
-        font-weight: 600;
-      }
-      .btn-primary:hover { background: #E4E4E7; border-color: #E4E4E7; color: #09090B; }
-
-      kbd {
-        font-family: var(--mono);
-        font-size: 10px;
-        color: var(--dim);
-        background: var(--bg);
-        border: 1px solid var(--border);
-        border-radius: 3px;
-        padding: 1px 5px;
-      }
-
-      /* Command Bar */
-      .cmdbar {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 0 16px;
-        border-bottom: 1px solid var(--border);
-        background: var(--surface);
-      }
-
-      .cmdbar-prefix {
-        font-family: var(--mono);
-        font-size: 11.5px;
-        color: var(--accent);
-        user-select: none;
-      }
-
-      .url-input {
-        flex: 1;
-        height: 32px;
-        background: transparent;
-        border: 0;
-        outline: none;
-        color: var(--text);
-        font-family: var(--mono);
-        font-size: 12.5px;
-      }
-      .url-input::placeholder { color: var(--dim); }
-
-      .feedback {
-        font-family: var(--mono);
-        font-size: 11px;
-        color: var(--accent);
-        white-space: nowrap;
-      }
-
-      /* Split Workspace */
-      .workspace {
-        display: grid;
-        grid-template-columns: 310px 1fr;
-        min-height: 0;
-      }
-
-      @media (max-width: 820px) {
-        .workspace { grid-template-columns: 1fr; grid-template-rows: 220px 1fr; }
-      }
-
-      .sidebar {
-        border-right: 1px solid var(--border);
-        display: flex;
-        flex-direction: column;
-        min-height: 0;
-        background: var(--bg);
-      }
-
-      .sidebar-top {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        height: 36px;
-        padding: 0 12px;
-        border-bottom: 1px solid var(--border);
-        flex-shrink: 0;
-      }
-
-      .filter-input {
-        flex: 1;
-        background: transparent;
-        border: 0;
-        outline: none;
-        color: var(--text);
-        font-family: var(--mono);
-        font-size: 11.5px;
-      }
-      .filter-input::placeholder { color: var(--dim); }
-
-      .count-pill {
-        font-family: var(--mono);
-        font-size: 10.5px;
-        color: var(--dim);
-      }
-
-      .list { flex: 1; overflow-y: auto; }
-
-      .row {
-        width: 100%;
-        text-align: left;
-        background: transparent;
-        border: 0;
-        border-bottom: 1px solid var(--border);
-        padding: 10px 12px;
-        color: var(--text);
-        cursor: pointer;
-        display: flex;
-        flex-direction: column;
-        gap: 5px;
-      }
-      .row:hover { background: var(--hover); }
-      .row.active {
-        background: var(--surface);
-        box-shadow: inset 2px 0 0 var(--accent);
-      }
-
-      .row-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-      .sel {
-        font-family: var(--mono);
-        font-size: 12px;
-        color: var(--text);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .time { font-family: var(--mono); font-size: 10.5px; color: var(--dim); flex-shrink: 0; }
-
-      .row-sub { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-      .host {
-        font-family: var(--mono);
-        font-size: 10.5px;
-        color: var(--dim);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .flags { display: flex; gap: 4px; flex-shrink: 0; }
-      .flag {
-        font-family: var(--mono);
-        font-size: 9.5px;
-        padding: 1px 4px;
-        border-radius: 3px;
-        color: var(--accent);
-        background: var(--accent-soft);
-      }
-      .flag.err { color: #FCA5A5; background: var(--err-soft); }
-
-      /* Viewer */
-      .viewer {
-        display: flex;
-        flex-direction: column;
-        min-height: 0;
-        background: var(--bg);
-      }
-
-      .viewer-bar {
-        height: 36px;
-        padding: 0 14px;
-        border-bottom: 1px solid var(--border);
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        flex-shrink: 0;
-      }
-
-      .seg {
-        display: inline-flex;
-        border: 1px solid var(--border);
-        border-radius: 5px;
-        overflow: hidden;
-        background: var(--surface);
-      }
-
-      .seg-btn {
-        background: transparent;
-        border: 0;
-        border-right: 1px solid var(--border);
-        color: var(--dim);
-        font-family: var(--mono);
-        font-size: 11px;
-        padding: 4px 10px;
-        cursor: pointer;
-      }
-      .seg-btn:last-child { border-right: 0; }
-      .seg-btn:hover { color: var(--text); }
-      .seg-btn.active { background: var(--hover); color: var(--text); }
-
-      .viewer-actions { display: flex; align-items: center; gap: 8px; }
-      .viewer-sel {
-        font-family: var(--mono);
-        font-size: 11.5px;
-        color: var(--muted);
-        max-width: 340px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      .viewer-body { flex: 1; overflow-y: auto; padding: 16px 20px; }
-
-      .raw-pre {
-        font-family: var(--mono);
-        font-size: 12px;
-        line-height: 1.65;
-        color: #D4D4D8;
-        white-space: pre-wrap;
-        word-break: break-word;
-      }
-
-      /* Structured Summary View */
-      .summary { display: flex; flex-direction: column; gap: 14px; max-width: 980px; }
-
-      .note-banner {
-        border: 1px solid var(--border);
-        border-left: 2px solid var(--accent);
-        background: var(--surface);
-        border-radius: 5px;
-        padding: 9px 12px;
-        font-size: 12.5px;
-        color: var(--text);
-      }
-      .note-banner span { font-family: var(--mono); font-size: 10.5px; color: var(--accent); margin-right: 8px; text-transform: uppercase; }
-
-      .metrics {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 8px;
-      }
-      @media (max-width: 900px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
-
-      .metric {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 5px;
-        padding: 10px 12px;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-      }
-      .metric-k { font-family: var(--mono); font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.04em; }
-      .metric-v { font-family: var(--mono); font-size: 12px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .metric-v.warn { color: var(--accent); }
-      .metric-v.ok { color: var(--ok); }
-
-      .cols-2 {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px;
-      }
-      @media (max-width: 900px) { .cols-2 { grid-template-columns: 1fr; } }
-
-      .block {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 5px;
-        overflow: hidden;
-      }
-
-      .block-head {
-        padding: 7px 12px;
-        border-bottom: 1px solid var(--border);
-        font-family: var(--mono);
-        font-size: 10.5px;
-        color: var(--dim);
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-        display: flex;
-        justify-content: space-between;
-      }
-
-      .block-body {
-        padding: 11px 12px;
-        font-family: var(--mono);
-        font-size: 11.5px;
-        line-height: 1.6;
-        color: #D4D4D8;
-        white-space: pre-wrap;
-        word-break: break-word;
-        max-height: 240px;
-        overflow: auto;
-      }
-
-      .err-item {
-        padding: 6px 0;
-        border-bottom: 1px solid var(--border);
-        font-family: var(--mono);
-        font-size: 11.5px;
-        color: #FCA5A5;
-      }
-      .err-item:last-child { border-bottom: 0; }
-      .err-code { color: var(--accent); margin-right: 6px; }
-
-      .empty {
-        height: 100%;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        color: var(--dim);
-        font-family: var(--mono);
-        font-size: 12px;
-        padding: 24px;
-        text-align: center;
-      }
-
-      /* Footer */
-      .footer {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 0 16px;
-        border-top: 1px solid var(--border);
-        background: var(--surface);
-        font-family: var(--mono);
-        font-size: 10.5px;
-        color: var(--dim);
-      }
-
-      .cli-hints { display: flex; align-items: center; gap: 14px; }
-      .cli-cmd {
-        background: transparent;
-        border: 0;
-        color: var(--muted);
-        font-family: var(--mono);
-        font-size: 10.5px;
-        cursor: pointer;
-      }
-      .cli-cmd:hover { color: var(--text); }
-    </style>
+    <link rel="stylesheet" href="/eyedom.css" />
   </head>
   <body>
     <div class="app">
@@ -461,37 +31,39 @@ export function buildDashboardHtml({ host = "127.0.0.1", port = 4789 } = {}) {
           <span>EyeDOM</span>
           <span class="ver">v${SERVICE_VERSION}</span>
         </div>
+
+        <form class="cmdbar" id="proxy-form">
+          ${ICON_GLOBE}
+          <input
+            class="url-input"
+            id="url-input"
+            type="text"
+            placeholder="Open URL — localhost:3000, github.com, ..."
+            autocomplete="off"
+            spellcheck="false"
+            required
+          />
+          <span class="feedback" id="feedback"></span>
+          <kbd>Ctrl+K</kbd>
+          <button class="btn btn-primary" id="open-btn" type="submit">Open</button>
+        </form>
+
         <div class="top-right">
-          <span class="status"><span class="dot" id="dot"></span>${host}:${port}</span>
-          <button class="btn" id="setup-btn" type="button">Connect Agents</button>
-          <button class="btn" id="clear-btn" type="button">Clear</button>
+          <span class="status-chip"><span class="dot" id="dot"></span>${host}:${port}</span>
+          <button class="btn" id="setup-btn" type="button">${ICON_PLUG}<span>Connect Agents</span></button>
+          <button class="btn" id="clear-btn" type="button" title="Clear captures">${ICON_TRASH}</button>
         </div>
       </header>
 
-      <form class="cmdbar" id="proxy-form">
-        <span class="cmdbar-prefix">open</span>
-        <input
-          class="url-input"
-          id="url-input"
-          type="text"
-          placeholder="Any URL — localhost:3000, github.com, ..."
-          autocomplete="off"
-          spellcheck="false"
-          required
-        />
-        <span class="feedback" id="feedback"></span>
-        <kbd>Ctrl+K</kbd>
-        <button class="btn btn-primary" id="open-btn" type="submit">Open</button>
-      </form>
-
       <div class="workspace">
         <aside class="sidebar">
-          <div class="sidebar-top">
-            <input class="filter-input" id="filter-input" type="text" placeholder="Filter selector or URL..." autocomplete="off" />
+          <div class="sidebar-search">
+            ${ICON_SEARCH}
+            <input class="filter-input" id="filter-input" type="text" placeholder="Filter captures..." autocomplete="off" />
             <span class="count-pill" id="count">0</span>
           </div>
           <div class="list" id="list">
-            <div class="empty">No captures</div>
+            <div class="empty">No captures yet</div>
           </div>
         </aside>
 
@@ -503,14 +75,14 @@ export function buildDashboardHtml({ host = "127.0.0.1", port = 4789 } = {}) {
               <button class="seg-btn" data-view="json" type="button">JSON</button>
             </div>
             <div class="viewer-actions">
-              <span class="viewer-sel" id="viewer-sel"></span>
-              <button class="btn" id="copy-btn" type="button" style="height:24px;font-size:11px;padding:0 9px;">Copy <kbd style="margin-left:4px;">C</kbd></button>
+              <span class="viewer-url" id="viewer-url"></span>
+              <button class="btn" id="copy-btn" type="button">${ICON_COPY}<span>Copy</span><kbd>C</kbd></button>
             </div>
           </div>
           <div class="viewer-body" id="viewer-body">
             <div class="empty">
-              <span>Open a URL above, click Inspect (or Alt+Shift+D), and click any element.</span>
-              <span>Tip: Shift+Click an element to attach a quick note for your AI agent.</span>
+              <span>Open a URL in the command bar, press Alt+Shift+D, and click any element.</span>
+              <span class="empty-sub">Tip: Hold Shift while clicking an element to attach a quick note.</span>
             </div>
           </div>
         </section>
@@ -538,7 +110,7 @@ export function buildDashboardHtml({ host = "127.0.0.1", port = 4789 } = {}) {
         const listEl = document.getElementById("list");
         const countEl = document.getElementById("count");
         const viewerBody = document.getElementById("viewer-body");
-        const viewerSel = document.getElementById("viewer-sel");
+        const viewerUrl = document.getElementById("viewer-url");
         const feedbackEl = document.getElementById("feedback");
         const urlInput = document.getElementById("url-input");
         const filterInput = document.getElementById("filter-input");
@@ -570,9 +142,12 @@ export function buildDashboardHtml({ host = "127.0.0.1", port = 4789 } = {}) {
             ta.remove();
           }
           if (btn) {
-            const prev = btn.innerHTML;
-            btn.textContent = "Copied";
-            setTimeout(() => { btn.innerHTML = prev; }, 1100);
+            const span = btn.querySelector("span");
+            if (span) {
+              const prev = span.textContent;
+              span.textContent = "Copied";
+              setTimeout(() => { span.textContent = prev; }, 1100);
+            }
           }
         }
 
@@ -595,14 +170,57 @@ export function buildDashboardHtml({ host = "127.0.0.1", port = 4789 } = {}) {
           });
         }
 
+        function renderCssLines(styles) {
+          const entries = Object.entries(styles || {});
+          if (!entries.length) return '<div class="quiet-ok">No computed styles</div>';
+          return entries.map(([k, v]) => {
+            const isHighlight = /^(flex|grid|absolute|fixed|sticky|hidden|scroll|0px|none)/.test(String(v)) || /px$/.test(String(v));
+            return (
+              '<div class="css-line">' +
+                '<span class="css-prop">' + esc(k) + ':</span>' +
+                '<span class="css-val' + (isHighlight ? " highlight" : "") + '">' + esc(v) + ';</span>' +
+              '</div>'
+            );
+          }).join("");
+        }
+
+        function renderParents(parents) {
+          if (!Array.isArray(parents) || !parents.length) {
+            return '<div class="quiet-ok">Root element (no parent containers)</div>';
+          }
+          return parents.map((p, idx) => {
+            const sel = (p.tag || "el") + (p.id ? "#" + p.id : "") + (p.classes?.length ? "." + p.classes.slice(0, 3).join(".") : "");
+            const chips = Object.entries(p.styles || {})
+              .filter(([, v]) => v && v !== "static" && v !== "visible")
+              .concat(Object.entries(p.styles || {}).filter(([k]) => k === "display" || k === "width" || k === "height"))
+              .filter((item, pos, arr) => arr.findIndex((x) => x[0] === item[0]) === pos)
+              .map(([k, v]) => '<span class="style-chip">' + esc(k) + ': <strong>' + esc(v) + '</strong></span>')
+              .join("");
+            return (
+              '<div class="parent-node">' +
+                '<div class="parent-head">' +
+                  '<span class="parent-lvl">L' + (idx + 1) + '</span>' +
+                  '<span class="parent-sel">' + esc(sel) + '</span>' +
+                '</div>' +
+                '<div class="parent-chips">' + chips + '</div>' +
+              '</div>'
+            );
+          }).join("");
+        }
+
         function renderSummary(c) {
           const g = c.geometry || {};
           const r = g.rect || {};
+          const el = c.element || {};
+          const vp = c.viewport || {};
+
           const ovf = [];
-          if (g.isOverflowingX) ovf.push("OVF-X");
-          if (g.isOverflowingY) ovf.push("OVF-Y");
-          if (g.exceedsViewportX) ovf.push("VP-X");
-          const ovfText = ovf.length ? ovf.join(", ") : "None";
+          if (g.isOverflowingX) ovf.push("Overflow X");
+          if (g.isOverflowingY) ovf.push("Overflow Y");
+          if (g.exceedsViewportX) ovf.push("Viewport X");
+          const hasOvf = ovf.length > 0;
+          const ovfText = hasOvf ? ovf.join(" · ") : "None";
+          const ratio = g.clientWidth ? Math.min(100, Math.round((g.clientWidth / Math.max(g.scrollWidth || g.clientWidth, 1)) * 100)) : 100;
 
           const inter = c.interactivity || {};
           let occText = "Clear";
@@ -612,53 +230,70 @@ export function buildDashboardHtml({ host = "127.0.0.1", port = 4789 } = {}) {
           else if (inter.isHidden) { occText = "Hidden"; occWarn = true; }
 
           const fwText = c.framework && c.framework.component
-            ? c.framework.name + " <" + c.framework.component + " />"
+            ? "<" + c.framework.component + " />"
             : "Vanilla DOM";
-
-          const cssText = Object.entries(c.computedStyles || {})
-            .map(([k, v]) => k + ": " + v + ";")
-            .join("\\n") || "/* none */";
-
-          const parentText = (c.parents || []).length
-            ? c.parents.map((p, i) => {
-                const st = Object.entries(p.styles || {}).map(([k, v]) => k + ": " + v).join("; ");
-                return "L" + (i + 1) + " " + p.tag + (p.id ? "#" + p.id : "") + (p.classes?.length ? "." + p.classes.join(".") : "") + "\\n   " + st;
-              }).join("\\n\\n")
-            : "Root level";
+          const fwSub = c.framework && c.framework.name ? c.framework.name : "No framework fiber";
 
           const cErrs = c.consoleErrors || [];
           const nErrs = c.networkErrors || [];
 
           const noteHtml = c.note
-            ? '<div class="note-banner"><span>Note</span>' + esc(c.note) + "</div>"
+            ? '<div class="note-banner"><span class="note-tag">Note</span><span>' + esc(c.note) + '</span></div>'
             : "";
 
           const consoleHtml = cErrs.length
-            ? cErrs.map((e) => '<div class="err-item"><span class="err-code">' + esc(e.type) + "</span>" + esc(e.message) + "</div>").join("")
-            : '<div style="color:var(--dim)">No console errors</div>';
+            ? cErrs.map((e) => '<div class="err-item"><span class="err-badge">' + esc(e.type) + '</span><span>' + esc(e.message) + '</span></div>').join("")
+            : '<div class="quiet-ok">No console or runtime errors</div>';
 
           const netHtml = nErrs.length
-            ? nErrs.map((n) => '<div class="err-item"><span class="err-code">' + esc(n.method) + " " + esc(n.status || "ERR") + "</span>" + esc(n.url) + " (" + esc(n.durationMs) + "ms)</div>").join("")
-            : '<div style="color:var(--dim)">No failed network requests</div>';
+            ? nErrs.map((n) => '<div class="err-item"><span class="err-badge">' + esc(n.method) + ' ' + esc(n.status || "ERR") + '</span><span>' + esc(n.url) + '<span class="err-dur">' + esc(n.durationMs) + 'ms</span></span></div>').join("")
+            : '<div class="quiet-ok">No failed network requests</div>';
 
           return (
             '<div class="summary">' +
+              '<div class="el-header">' +
+                '<div class="el-title-wrap">' +
+                  '<div class="el-selector">' + esc(el.selector || el.tag || "element") + '</div>' +
+                  '<div class="el-meta">' +
+                    '<span class="el-tag-pill">&lt;' + esc(el.tag || "el") + '&gt;</span>' +
+                    '<span>' + esc(fmtHost(c.url)) + '</span>' +
+                    '<span>' + esc((vp.width ?? "?") + "×" + (vp.height ?? "?") + "px") + '</span>' +
+                    '<span>' + esc(fmtTime(c.timestamp)) + '</span>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
               noteHtml +
               '<div class="metrics">' +
-                '<div class="metric"><span class="metric-k">Geometry</span><span class="metric-v">' + esc((r.width ?? 0) + "×" + (r.height ?? 0) + "px") + '</span></div>' +
-                '<div class="metric"><span class="metric-k">Overflow</span><span class="metric-v ' + (ovf.length ? "warn" : "ok") + '">' + esc(ovfText) + '</span></div>' +
-                '<div class="metric"><span class="metric-k">Interactivity</span><span class="metric-v ' + (occWarn ? "warn" : "ok") + '" title="' + esc(occText) + '">' + esc(occText) + '</span></div>' +
-                '<div class="metric"><span class="metric-k">Framework</span><span class="metric-v">' + esc(fwText) + '</span></div>' +
+                '<div class="metric">' +
+                  '<span class="metric-k">Geometry</span>' +
+                  '<span class="metric-v">' + esc((r.width ?? 0) + " × " + (r.height ?? 0) + "px") + '</span>' +
+                  '<span class="metric-sub">scroll ' + esc((g.scrollWidth ?? 0) + "×" + (g.scrollHeight ?? 0)) + '</span>' +
+                '</div>' +
+                '<div class="metric">' +
+                  '<span class="metric-k">Overflow</span>' +
+                  '<span class="metric-v ' + (hasOvf ? "warn" : "ok") + '">' + esc(ovfText) + '</span>' +
+                  '<div class="ovf-bar"><div class="ovf-fill ' + (hasOvf ? "warn" : "") + '" style="width:' + (hasOvf ? Math.max(25, 100 - ratio) : 100) + '%"></div></div>' +
+                '</div>' +
+                '<div class="metric">' +
+                  '<span class="metric-k">Interactivity</span>' +
+                  '<span class="metric-v ' + (occWarn ? "warn" : "ok") + '" title="' + esc(occText) + '">' + esc(occText) + '</span>' +
+                  '<span class="metric-sub">pointer-events: ' + esc(inter.pointerEvents || "auto") + '</span>' +
+                '</div>' +
+                '<div class="metric">' +
+                  '<span class="metric-k">Component</span>' +
+                  '<span class="metric-v">' + esc(fwText) + '</span>' +
+                  '<span class="metric-sub">' + esc(fwSub) + '</span>' +
+                '</div>' +
               '</div>' +
               '<div class="cols-2">' +
-                '<div class="block"><div class="block-head"><span>Computed Layout CSS</span></div><div class="block-body">' + esc(cssText) + '</div></div>' +
-                '<div class="block"><div class="block-head"><span>Parent Context</span></div><div class="block-body">' + esc(parentText) + '</div></div>' +
+                '<div class="block"><div class="block-head"><span>Computed Layout CSS</span><span class="block-count">' + Object.keys(c.computedStyles || {}).length + ' rules</span></div><div class="block-body">' + renderCssLines(c.computedStyles) + '</div></div>' +
+                '<div class="block"><div class="block-head"><span>Parent Layout Chain</span><span class="block-count">' + (c.parents || []).length + ' levels</span></div><div class="block-body">' + renderParents(c.parents) + '</div></div>' +
               '</div>' +
               '<div class="cols-2">' +
-                '<div class="block"><div class="block-head"><span>Console Errors</span><span>' + cErrs.length + '</span></div><div class="block-body">' + consoleHtml + '</div></div>' +
-                '<div class="block"><div class="block-head"><span>Failed Network (4xx/5xx)</span><span>' + nErrs.length + '</span></div><div class="block-body">' + netHtml + '</div></div>' +
+                '<div class="block"><div class="block-head"><span>Console Errors</span><span class="block-count ' + (cErrs.length ? "has-err" : "") + '">' + cErrs.length + '</span></div><div class="block-body">' + consoleHtml + '</div></div>' +
+                '<div class="block"><div class="block-head"><span>Failed Network (4xx/5xx)</span><span class="block-count ' + (nErrs.length ? "has-err" : "") + '">' + nErrs.length + '</span></div><div class="block-body">' + netHtml + '</div></div>' +
               '</div>' +
-              '<div class="block"><div class="block-head"><span>outerHTML</span><span>' + esc(fmtHost(c.url)) + '</span></div><div class="block-body">' + esc(c.element?.outerHTML || "") + '</div></div>' +
+              '<div class="block"><div class="block-head"><span>outerHTML</span><span class="block-count">' + esc((el.outerHTML || "").length) + ' chars</span></div><div class="block-body html-code">' + esc(el.outerHTML || "") + '</div></div>' +
             '</div>'
           );
         }
@@ -667,13 +302,13 @@ export function buildDashboardHtml({ host = "127.0.0.1", port = 4789 } = {}) {
           const visible = getFiltered();
           const item = visible.find((c) => c.id === selectedId) || visible[0];
           if (!item) {
-            viewerSel.textContent = "";
+            viewerUrl.textContent = "";
             viewerBody.innerHTML =
-              '<div class="empty"><span>Open a URL above, click Inspect (or Alt+Shift+D), and click any element.</span><span>Tip: Shift+Click an element to attach a quick note for your AI agent.</span></div>';
+              '<div class="empty"><span>Open a URL in the command bar, press Alt+Shift+D, and click any element.</span><span class="empty-sub">Tip: Hold Shift while clicking an element to attach a quick note.</span></div>';
             return;
           }
           selectedId = item.id;
-          viewerSel.textContent = item.element?.selector || item.id;
+          viewerUrl.textContent = item.id;
 
           if (viewMode === "summary") {
             viewerBody.innerHTML = renderSummary(item);
@@ -690,7 +325,7 @@ export function buildDashboardHtml({ host = "127.0.0.1", port = 4789 } = {}) {
           countEl.textContent = String(visible.length);
           if (!visible.length) {
             selectedId = null;
-            listEl.innerHTML = '<div class="empty">No captures</div>';
+            listEl.innerHTML = '<div class="empty">No captures yet</div>';
             renderViewer();
             return;
           }
@@ -818,11 +453,10 @@ export function buildDashboardHtml({ host = "127.0.0.1", port = 4789 } = {}) {
         document.querySelectorAll(".cli-cmd").forEach((btn) => {
           btn.addEventListener("click", () => {
             copy(btn.getAttribute("data-copy"));
-            flash("Copied: " + btn.getAttribute("data-copy"));
+            flash("Copied");
           });
         });
 
-        // Keyboard-first DevTools shortcuts
         window.addEventListener("keydown", (e) => {
           const inInput = document.activeElement && (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "TEXTAREA");
           if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
