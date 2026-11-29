@@ -32,7 +32,7 @@ Open any local dev server or live website with `eyedom open <url>`, click the br
 Real Chromium recording showing `eyedom open`, Shadow DOM hover highlight, `Shift + Click` quick note, automatic `HTTP 500` network + `console.error` + `HORIZONTAL OVERFLOW (X)` + React `<EnterpriseCard />` capture, and the EyeDOM v1.1 Workspace:
 
 <p align="center">
-  <img src="assets/demo.gif" alt="EyeDOM v1.1 Demo — Shadow DOM Inspector, Shift+Click Quick Note, Failed Network Capture, and DevTools Workspace" width="100%" />
+  <img src="assets/demo.gif?v=1.1.1" alt="EyeDOM v1.1 Demo — Shadow DOM Inspector, Shift+Click Quick Note, Failed Network Capture, and DevTools Workspace" width="100%" />
 </p>
 
 > Full-resolution 1280×720 HD MP4: [`assets/demo.mp4`](assets/demo.mp4)
@@ -85,7 +85,7 @@ eyedom daemon remove
 Open **`http://127.0.0.1:4789`** for the keyboard-first monochrome DevTools workspace:
 
 <p align="center">
-  <img src="assets/workspace.png" alt="EyeDOM v1.1 Local DevTools Workspace — Summary View" width="100%" />
+  <img src="assets/workspace.png?v=1.1.1" alt="EyeDOM v1.1 Local DevTools Workspace — Summary View" width="100%" />
 </p>
 
 - **Command bar (`Ctrl + K`):** Launch any local or live URL directly in a new proxied tab.
